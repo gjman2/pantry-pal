@@ -10,6 +10,8 @@ router = APIRouter(prefix="/api/pantry-items", tags=["Pantry Items"])
 
 @router.get("", response_model=list[PantryItemResponse])
 def get_pantry_items(conn: psycopg.Connection = Depends(get_db)):
+    print("-- get_pantry_items --")
+
     with conn.cursor() as cur:
         cur.execute(
             "SELECT * FROM pantry_items ORDER BY expiry_date ASC, item_name ASC;")
@@ -19,6 +21,8 @@ def get_pantry_items(conn: psycopg.Connection = Depends(get_db)):
 
 @router.get("/{id}", response_model=PantryItemResponse)
 def get_pantry_item(id: UUID, conn: psycopg.Connection = Depends(get_db)):
+    print(f"-- get_pantry_item :{id} --")
+
     with conn.cursor() as cur:
         cur.execute("SELECT * FROM pantry_items WHERE id=%s;", (id,))
         item = cur.fetchone()
@@ -30,8 +34,84 @@ def get_pantry_item(id: UUID, conn: psycopg.Connection = Depends(get_db)):
     return item
 
 
+@router.post("", response_model=PantryItemResponse, status_code=status.HTTP_201_CREATED)
+def create_pantry_item(item: PantryItemInput,  conn: psycopg.Connection = Depends(get_db)):
+    print("-- create_pantry_item --")
+
+    item_name_strip = item.item_name.strip()
+    unit_strip = item.unit.strip()
+
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT * FROM pantry_items
+            WHERE LOWER(item_name) = LOWER(%s)
+              AND LOWER(unit) = LOWER(%s)
+              AND category_id = %s
+              AND expiry_date = %s;
+            """,
+            (item_name_strip, unit_strip, item.category_id, item.expiry_date),
+        )
+
+        existing_item = cur.fetchone()
+
+        if existing_item:
+            cur.execute(
+                """
+                UPDATE pantry_items
+                SET quantity = quantity + %s,
+                    minimum_stock = %s,
+                    purchase_date = %s,
+                    notes = COALESCE(%s, notes)
+                WHERE id = %s
+                RETURNING *;
+                """,
+                (
+                    item.quantity,
+                    item.minimum_stock,
+                    item.purchase_date,
+                    item.notes.strip(),
+                    existing_item["id"],
+                ),
+            )
+
+            return cur.fetchone()
+
+        cur.execute(
+            """
+            INSERT INTO pantry_items (
+                item_name, category_id, quantity, unit,
+                minimum_stock, purchase_date, expiry_date, notes
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING *;
+            """,
+            (
+                item_name_strip,
+                item.category_id,
+                item.quantity,
+                unit_strip,
+                item.minimum_stock,
+                item.purchase_date,
+                item.expiry_date,
+                item.notes,
+            ),
+        )
+
+        return cur.fetchone()
+
+
+@router.put("/{id}", response_model=PantryItemResponse)
+def update_pantry_item(id: UUID, conn: psycopg.Connection = Depends(get_db)):
+    print(f"-- update_pantry_item :{id} --")
+
+    return None
+
+
 @router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_pantry_item(id: UUID, conn: psycopg.Connection = Depends(get_db)):
+    print(f"-- delete_pantry_item :{id} --")
+
     with conn.cursor() as cur:
         cur.execute("DELETE FROM pantry_items WHERE id=%s RETURNING id;", (id,))
         deleted_item = cur.fetchone()
