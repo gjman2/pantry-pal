@@ -18,6 +18,6 @@ app.add_middleware(
 app.include_router(pantry_items.router)
 
 
-@app.get("/")
-def home():
-    return {"message": "Welcome to PantryPal API"}
+# @app.get("/")
+# def home():
+#     return {"message": "Welcome to PantryPal API"}
