@@ -56,6 +56,7 @@ def create_pantry_item(item: PantryItemInput,  conn: psycopg.Connection = Depend
         existing_item = cur.fetchone()
 
         if existing_item:
+
             cur.execute(
                 """
                 UPDATE pantry_items
@@ -102,10 +103,88 @@ def create_pantry_item(item: PantryItemInput,  conn: psycopg.Connection = Depend
 
 
 @router.put("/{id}", response_model=PantryItemResponse)
-def update_pantry_item(id: UUID, conn: psycopg.Connection = Depends(get_db)):
+def update_pantry_item(id: UUID, item: PantryItemInput, conn: psycopg.Connection = Depends(get_db)):
     print(f"-- update_pantry_item :{id} --")
 
-    return None
+    item_name_strip = item.item_name.strip()
+    unit_strip = item.unit.strip()
+    notes_strip = item.notes.strip() if item.notes and item.notes.strip() else None
+
+    with conn.cursor() as cur:
+        cur.execute("SELECT * FROM pantry_items WHERE id= %s", (id,))
+        current_item = cur.fetchone()
+
+        if not current_item:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+
+        cur.execute(
+            """
+            SELECT * FROM pantry_items
+            WHERE LOWER(item_name) = LOWER(%s)
+              AND LOWER(unit) = LOWER(%s)
+              AND category_id = %s
+              AND expiry_date = %s
+              AND id != %s;
+            """,
+            (item_name_strip, unit_strip, item.category_id, item.expiry_date, id),
+        )
+
+        duplicate_item = cur.fetchone()
+
+        if duplicate_item:
+
+            cur.execute(
+                """
+                UPDATE pantry_items
+                SET quantity = quantity + %s,
+                    minimum_stock = %s,
+                    purchase_date = %s,
+                    notes = COALESCE(%s, notes)
+                WHERE id = %s
+                RETURNING *;
+                """,
+                (
+                    item.quantity,
+                    item.minimum_stock,
+                    item.purchase_date,
+                    notes_strip,
+                    duplicate_item["id"],
+                ),
+            )
+
+            merged_item = cur.fetchone()
+            cur.execute("DELETE FROM pantry_items WHERE id=%s;", (id,))
+            return merged_item
+
+        cur.execute(
+            """
+            UPDATE pantry_items
+            SET item_name = %s,
+                category_id = %s,
+                quantity = %s,
+                unit = %s,
+                minimum_stock = %s,
+                purchase_date = %s,
+                expiry_date = %s,
+                notes = %s
+            WHERE id = %s
+            RETURNING *;
+            """,
+            (
+                item_name_strip,
+                item.category_id,
+                item.quantity,
+                unit_strip,
+                item.minimum_stock,
+                item.purchase_date,
+                item.expiry_date,
+                notes_strip,
+                id,
+            ),
+        )
+
+        return cur.fetchone()
 
 
 @router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
