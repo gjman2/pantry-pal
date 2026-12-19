@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers import pantry_items
+from routers import pantry_items, dashboard, category
 
 app = FastAPI(title="PantryPal API")
 
@@ -16,7 +16,8 @@ app.add_middleware(
 
 # Register API routers
 app.include_router(pantry_items.router)
-
+app.include_router(dashboard.router)
+app.include_router(category.router)
 
 # @app.get("/")
 # def home():
