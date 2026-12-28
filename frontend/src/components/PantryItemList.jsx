@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CategoryIcon from "./CategoryIcon";
 
 export default function PantryItemList({ items, onEdit, onDelete }) {
   const statusStyles = {
@@ -133,7 +134,12 @@ export default function PantryItemList({ items, onEdit, onDelete }) {
                     <td className="p-3 font-medium text-gray-800">
                       {item.item_name}
                     </td>
-                    <td className="p-3 text-gray-600">{item.category}</td>
+                    <td className="p-3">
+                      <div className="flex items-center gap-3">
+                        <CategoryIcon code={item.category_code} />
+                        <span className="text-gray-700">{item.category}</span>
+                      </div>
+                    </td>
                     <td className="p-3 text-gray-600">{item.expiry_date}</td>
                     <td className="p-3 text-gray-600">
                       {item.quantity} {item.unit}
