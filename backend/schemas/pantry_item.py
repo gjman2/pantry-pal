@@ -10,6 +10,7 @@ class PantryItemInput(BaseModel):
     quantity: float = Field(gt=0)
     unit: str
     minimum_stock: float = Field(default=2, ge=0)
+    storage_location: str
     purchase_date: date
     expiry_date: date
     notes: Optional[str] = None
@@ -18,3 +19,5 @@ class PantryItemInput(BaseModel):
 
 class PantryItemResponse(PantryItemInput):
     id: UUID
+    category: str
+    category_code: str
