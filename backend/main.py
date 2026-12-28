@@ -4,14 +4,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from routers import pantry_items, dashboard, category
 
 app = FastAPI(title="PantryPal API")
+origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://pantry-pal.srigana90.workers.dev"
+]
 
 # Allow React frontend to communicate with FastAPI
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_origins=origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"]
 )
 
 # Register API routers
