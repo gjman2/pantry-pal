@@ -5,6 +5,10 @@ function isLowStock(item) {
   return Number(item.quantity) <= Number(item.minimum_stock ?? 0);
 }
 
+function toTitleCase(text) {
+  return text.toLowerCase().replace(/\b[a-z]/g, (char) => char.toUpperCase());
+}
+
 export default function PantryItemList({ items, onEdit, onDelete }) {
   const statusStyles = {
     Fresh: "bg-green-100 text-green-700",
@@ -136,7 +140,7 @@ export default function PantryItemList({ items, onEdit, onDelete }) {
                 return (
                   <tr key={item.id} className="border-b">
                     <td className="p-3 font-medium text-gray-800">
-                      {item.item_name}
+                      {toTitleCase(item.item_name)}
                     </td>
                     <td className="p-3">
                       <div className="flex items-center gap-3">

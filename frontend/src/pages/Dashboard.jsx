@@ -5,6 +5,7 @@ import { usePantry } from "../store/PantryContext";
 import PantryItemModal from "../components/PantryItemModal";
 import { getDashboardSummary } from "./../services/dashboardService";
 import Toast from "../components/Toast";
+import { AlertTriangle, Clock, Package } from "lucide-react";
 
 export default function Dashboard() {
   const { items, addItem, updateItem, deleteItem, isLoading, error } =
@@ -143,18 +144,27 @@ export default function Dashboard() {
             title="Total Items"
             value={summary?.total_items ?? "—"}
             textColour="text-gray-800"
+            icon={Package}
+            iconColor="text-blue-600"
+            iconBgColor="bg-blue-50"
           />
 
           <SummaryCard
             title="Expiring Soon"
             value={summary?.expiring_soon_items ?? "—"}
             textColour="text-orange-500"
+            icon={Clock}
+            iconColor="text-orange-600"
+            iconBgColor="bg-orange-50"
           />
 
           <SummaryCard
             title="Expired"
             value={summary?.expired_items ?? "—"}
             textColour="text-red-500"
+            icon={AlertTriangle}
+            iconColor="text-red-600"
+            iconBgColor="bg-red-50"
           />
         </section>
 
