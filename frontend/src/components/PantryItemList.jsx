@@ -11,6 +11,7 @@ export default function PantryItemList({ items, onEdit, onDelete }) {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [sortBy, setSortBy] = useState("expiry_asc");
 
+  //get the categories
   const categories = [
     ...new Set(items.map((item) => item.category).filter(Boolean)),
   ].sort((a, b) => a.localeCompare(b));
