@@ -4,11 +4,13 @@ import SummaryCard from "../components/SummaryCard";
 import { usePantry } from "../store/PantryContext";
 import PantryItemModal from "../components/PantryItemModal";
 import { getDashboardSummary } from "./../services/dashboardService";
+import Toast from "../components/Toast";
 
 export default function Dashboard() {
   const { items, addItem, updateItem, deleteItem, isLoading, error } =
     usePantry();
 
+  const [toast, setToast] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -32,6 +34,22 @@ export default function Dashboard() {
     loadDashboardSummary();
   }, [summaryRefreshKey]);
 
+  useEffect(() => {
+    if (!toast) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setToast(null);
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  function showToast(message, type = "success") {
+    setToast({ message, type });
+  }
+
   function handleOpenAdd() {
     setSelectedItem(null);
     setIsModalOpen(true);
@@ -43,8 +61,10 @@ export default function Dashboard() {
   }
 
   async function handleSaveItem(formData) {
+    const isEditing = Boolean(selectedItem);
+
     try {
-      if (selectedItem) {
+      if (isEditing) {
         await updateItem(selectedItem.id, formData);
       } else {
         await addItem(formData);
@@ -53,8 +73,13 @@ export default function Dashboard() {
       setSummaryRefreshKey((current) => current + 1);
       setIsModalOpen(false);
       setSelectedItem(null);
+      showToast(
+        isEditing
+          ? "Pantry item updated successfully!"
+          : "Pantry item added successfully",
+      );
     } catch (error) {
-      window.alert(`Unable to save pantry item: ${error.message}`);
+      showToast(`Unable to save pantry item: ${error.message}`, "error");
     }
   }
 
@@ -69,8 +94,9 @@ export default function Dashboard() {
     try {
       await deleteItem(item.id);
       setSummaryRefreshKey((current) => current + 1);
+      showToast("Pantry item deleted successfully", "success");
     } catch (error) {
-      window.alert(`Unable to delete pantry item: ${error.message}`);
+      showToast(`Unable to delete pantry item: ${error.message}`, "error");
     }
   }
 
@@ -158,6 +184,13 @@ export default function Dashboard() {
             setSelectedItem(null);
           }}
           onSave={handleSaveItem}
+        />
+      )}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
         />
       )}
     </main>

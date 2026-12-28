@@ -1,6 +1,10 @@
 import { useState } from "react";
 import CategoryIcon from "./CategoryIcon";
 
+function isLowStock(item) {
+  return Number(item.quantity) <= Number(item.minimum_stock ?? 0);
+}
+
 export default function PantryItemList({ items, onEdit, onDelete }) {
   const statusStyles = {
     Fresh: "bg-green-100 text-green-700",
@@ -141,8 +145,18 @@ export default function PantryItemList({ items, onEdit, onDelete }) {
                       </div>
                     </td>
                     <td className="p-3 text-gray-600">{item.expiry_date}</td>
-                    <td className="p-3 text-gray-600">
-                      {item.quantity} {item.unit}
+                    <td className="p-3">
+                      <div className="flex flex-col items-start gap-1">
+                        <span className="text-gray-700">
+                          {item.quantity} {item.unit}
+                        </span>
+
+                        {isLowStock(item) && (
+                          <span className="rounded-full bg-orange-100 px-2 py-1 text-xs font-medium text-orange-700">
+                            Low Stock
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="p-3">
                       <span
