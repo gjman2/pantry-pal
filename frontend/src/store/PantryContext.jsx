@@ -63,18 +63,26 @@ export function PantryProvider({ children }) {
   // add new item
   async function addItem(newItem) {
     const savedItem = await apiAddPantryItem(newItem);
+    
     const itemWithStatus = {
       ...savedItem,
       status: getExpiryStatus(savedItem.expiry_date),
     };
 
     setItems((currentItems) => {
-      return [
-        ...currentItems,
-        {
-          ...itemWithStatus,
-        },
-      ];
+      const existingItem = currentItems.some(
+        (item) => item.id === itemWithStatus.id,
+      );
+
+      if (existingItem) {
+        // Update the existing record
+        return currentItems.map((item) =>
+          item.id === itemWithStatus.id ? itemWithStatus : item,
+        );
+      }
+
+      // Add a genuinely new record
+      return [...currentItems, itemWithStatus];
     });
 
     return itemWithStatus;
